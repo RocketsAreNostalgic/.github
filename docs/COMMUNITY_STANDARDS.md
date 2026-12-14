@@ -41,10 +41,11 @@ links to the canonical organisation URL. READMEs should link local contribution,
 support and security policies; WordPress `readme.txt` should expose useful routes.
 
 New repositories start with pull requests open to everyone, and GitHub has no
-organisation-wide setting for this. Before making one public, set **Settings →
-General → Features → Pull requests** to **Collaborators only**. A weekly
-[check](../.github/workflows/pull-request-access.yml) fails if a public,
-unarchived repository is still open.
+organisation-wide setting for this. Before making one public, open **Settings →
+General**, find the pull request setting under **Features**, and choose
+**Collaborators only**. A weekly [check](../.github/workflows/pull-request-access.yml)
+fails if a public, unarchived repository is still open. GitHub turns the check off
+after 60 days without activity in this repository, so confirm it ran recently.
 
 ## Reporting routes
 
