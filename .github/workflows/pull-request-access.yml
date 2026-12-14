@@ -1,0 +1,38 @@
+name: Pull request access
+
+# Only collaborators may open pull requests (CONTRIBUTING.md). GitHub sets this per
+# repository, and new ones start open, so this reports any that were missed. It
+# reads public settings and changes nothing.
+on:
+  schedule:
+    - cron: '17 6 * * 1'
+  workflow_dispatch:
+
+permissions: {}
+
+jobs:
+  check:
+    name: Public repositories accept pull requests from collaborators only
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Read each public repository's setting
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          OWNER: ${{ github.repository_owner }}
+        run: |
+          set -euo pipefail
+          repos=$(gh api --paginate "orgs/$OWNER/repos?type=public&per_page=100" --jq '
+            .[] | select(.archived | not)
+            | "\(.name) \(if .has_pull_requests == false then "disabled" else .pull_request_creation_policy // "unknown" end)"')
+          [[ -n "$repos" ]] || { echo '::error::No public repositories were returned.'; exit 1; }
+
+          open=0
+          while read -r name policy; do
+            case "$policy" in
+              collaborators_only|disabled) echo "ok: $name ($policy)" ;;
+              *) echo "::error::$name is '$policy', not collaborators_only."; open=1 ;;
+            esac
+          done <<< "$repos"
+          exit "$open"

@@ -40,6 +40,12 @@ A removed local file is not inherited as a repository-relative path: repair
 links to the canonical organisation URL. READMEs should link local contribution,
 support and security policies; WordPress `readme.txt` should expose useful routes.
 
+New repositories start with pull requests open to everyone, and GitHub has no
+organisation-wide setting for this. Before making one public, set **Settings →
+General → Features → Pull requests** to **Collaborators only**. A weekly
+[check](../.github/workflows/pull-request-access.yml) fails if a public,
+unarchived repository is still open.
+
 ## Reporting routes
 
 Follow the linked support, security and conduct policies. Advertised support and
@@ -58,6 +64,10 @@ neutral labels for private identities and include a safety acknowledgement.
 Product-specific diagnostic fields may differ.
 
 ## Pull requests
+
+Only people with write access open pull requests. [Contributing](../CONTRIBUTING.md)
+tells everyone else to open an issue, and local guidance must not invite outside
+pull requests.
 
 Retain summary/rationale, verification, confirmation of required checks,
 documentation impact, disclosure-safety confirmation and acknowledgement that
