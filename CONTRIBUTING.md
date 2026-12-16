@@ -1,17 +1,22 @@
 # Contributing
 
-**Tell us what you need, and we'll build it.** We don't take pull requests from
-outside the project, so GitHub won't let you open one. We're responsible for
-every line we publish, and checking a stranger's code properly takes longer than
-writing it ourselves.
+**Tell us what you need, and we'll take it from there.** We don't take pull requests from
+outside the project, so GitHub won't let you open one.
 
-Open an issue in the project it's about:
+That's no judgment on your work. I'm the only reviewer, and this code runs on other
+people's websites, so I need to understand every line before I publish it. Large pull
+requests are hard for one person to check properly. AI tools can help, but a pull request
+can also hide instructions meant to mislead them. It's safer for me to build the change
+myself, from your description.
+
+Open an issue in the project it's about instead:
 
 - **For a bug,** give us steps we can follow, what you expected, and what
   happened instead.
 - **For a feature,** treat it like a short spec: the problem and who has it, an
   example step by step, what should happen when it goes wrong, and how we'd know
   it works.
+- **For a question,** [Support](https://github.com/RocketsAreNostalgic/.github/blob/main/SUPPORT.md) says what to include.
 - **For a security problem,** don't put any details in an issue. Open the
   project's **Security** tab and follow the policy there. If it has no private
   reporting button, use the "Security reporting help" issue form only to ask for
@@ -20,12 +25,16 @@ Open an issue in the project it's about:
 Issues are public. Leave out passwords, keys, customer data, and the names of
 private sites and repositories.
 
-You can link to your fork if it shows what you mean. We'll read it, but we won't
-merge it. If an AI agent helped, say so, and check what it wrote.
+If you've tried the change in your own fork, you're welcome to link to it. Depending on the
+change, that can be a useful example. I won't merge it, so describe what it does in the
+issue too. If an AI agent helped, say so, and check what it wrote.
 
-If we go ahead, we write our own plan and build from that. We can't promise to
-build everything, or say when. Sometimes we invite someone to work on a change
-with us, and we'll arrange that on the issue.
+I read every suggestion. Thank you for your interest, and for taking the time to help
+make these projects better. As a solo developer, I can't build every feature or promise a
+timeline.
+
+If we go ahead, we write our own plan and build from that. Sometimes we invite someone to
+work on a change with us, and we'll arrange that on the issue.
 
 The rest of this page is for maintainers, their agents, and people we've invited.
 
@@ -80,8 +89,8 @@ release-significant change needs a repository-recognised release-driving type
 or supported explicit breaking classification; see [release classification](https://github.com/RocketsAreNostalgic/.github/blob/main/docs/release/RELEASE_TRUST.md#release-classification).
 
 Organisation `.github` is **merge-only** so reviewed provider SHAs remain
-reachable from `main`; Booster's bot-owned release proposals also require a
-merge commit. Review does not authorize merge, publication or deployment, and
+reachable from `main`; bot-owned release proposals on Booster and its Bitbucket
+add-on also require a merge commit. Review does not authorize merge, publication or deployment, and
 discussion creates no promise of delivery, support or response.
 
 ## Public information and reporting
