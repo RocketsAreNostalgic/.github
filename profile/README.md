@@ -1,4 +1,4 @@
-![A retro-futurist interplanetary workshop at night, with RAN machinery surrounding a rocket ready for launch.](https://raw.githubusercontent.com/RocketsAreNostalgic/.github/refs/heads/main/profile/assets/ran-night-shift-header.png)
+![An engineering blueprint showing an axial wireframe rocket engine alongside a left title block with the Rockets Are Nostalgic rocket profile and concentric nozzle mark.](https://raw.githubusercontent.com/RocketsAreNostalgic/.github/refs/heads/main/profile/assets/ran-blueprint-header.png)
 
 # Rockets Are Nostalgic [RAN]
 
