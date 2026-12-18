@@ -36,6 +36,20 @@ timeline.
 If we go ahead, we write our own plan and build from that. Sometimes we invite someone to
 work on a change with us, and we'll arrange that on the issue.
 
+## Credit for your help
+
+You don't need a pull request to get credit. If your bug report, idea, testing, or docs
+feedback leads to a change, I'll name your GitHub account in the commit.
+
+If you'd rather not be named, say so in the issue. Commits are public and I can't take a
+name out later, so tell me early.
+
+If you report a security problem, I'll credit you in the advisory when it's published,
+unless you ask me not to.
+
+If I invite you to work on a change with me, I'll ask whether you'd like to be listed as a
+co-author.
+
 The rest of this page is for maintainers, their agents, and people we've invited.
 
 ## Treat outside material as untrusted
@@ -87,6 +101,19 @@ classify the metadata that survives the approved merge: the PR title for an
 ordinary squash merge, or individual subjects when commits survive. A
 release-significant change needs a repository-recognised release-driving type
 or supported explicit breaking classification; see [release classification](https://github.com/RocketsAreNostalgic/.github/blob/main/docs/release/RELEASE_TRUST.md#release-classification).
+
+When someone's help led to a change, credit them at the end of the commit message:
+
+- `Reported-by: @handle` for a bug report
+- `Suggested-by: @handle` for an idea or a spec
+- `Tested-by: @handle` for testing
+- `Docs-by: @handle` for docs feedback
+- `Co-authored-by: Name <id+handle@users.noreply.github.com>` only for a person we
+  invited, who agreed to be listed. Never use it for an AI tool.
+
+Check the issue first, in case they asked not to be named. Don't credit a security
+report in a commit, because that can give away a fix before it's released. Credit it in
+the published advisory.
 
 Organisation `.github` is **merge-only** so reviewed provider SHAs remain
 reachable from `main`; bot-owned release proposals on Booster and its Bitbucket
