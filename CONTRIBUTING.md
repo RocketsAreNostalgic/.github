@@ -126,7 +126,9 @@ The [support disclosure rules](https://github.com/RocketsAreNostalgic/.github/bl
 apply to commits, issues, PRs, development and review: never expose secrets,
 sensitive material or private repository or site identities. Leave out local paths,
 computer or login names, local site names, and links that only open on one machine,
-including in pasted commands and test output. Use neutral labels
+including in pasted commands and test output. Search your text before you post it:
+[Booster's agent guidance](https://github.com/RocketsAreNostalgic/ran-booster/blob/main/AGENTS.md#critical-nothing-from-a-local-machine-goes-public)
+has a command for that. Use neutral labels
 and non-sensitive examples when reporting or reproducing a problem.
 Do not commit private runtime state or generated release artifacts unless the
 repository explicitly tracks that artifact class; secrets are never permitted.
