@@ -32,8 +32,7 @@ const required = [
   'Ensure exact Release Please candidate has Quality',
   'dispatches',
   'coverage_state()',
-  'for attempt in {1..300}',
-  'sleep 5',
+  'for attempt in {1..300}; do\n            sleep 5\n',
   '.conclusion != "action_required"',
   '($usable | length) > 0',
   'head_sha=${head_sha}',
@@ -144,6 +143,83 @@ for (const [name, runs, expected] of coverageCases) {
   assert.ifError(result.error);
   assert.equal(result.status, 0, name + ': ' + result.stderr);
   assert.equal(result.stdout.trim(), expected, name);
+}
+
+// Execute the actual candidate binding. Just after a push GitHub may report the
+// pull request's previous head, so a brief mismatch is retried and a lasting
+// one fails with both commits named. Each read consumes the next fixture value.
+const bindStart = workflow.indexOf('          read_candidate_ref() {');
+const bindEnd = workflow.indexOf('          workflows="$(gh api', bindStart);
+assert.ok(bindStart >= 0 && bindEnd > bindStart, 'missing candidate binding');
+const bindBlock = workflow.slice(bindStart, bindEnd)
+  .split('\n').map(line => line.replace(/^          /, '')).join('\n');
+
+const previousHead = 'b'.repeat(40);
+const bindCases = [
+  // name, pull request heads, branch heads, exit status, sleeps, expected output
+  ['heads already match', [candidateHead], [candidateHead], 0, 0, `bound ${candidateHead}`],
+  ['pull request head catches up', [previousHead, previousHead, candidateHead], [candidateHead],
+    0, 2, `bound ${candidateHead}`],
+  ['branch catches up', [candidateHead], [previousHead, candidateHead], 0, 1, `bound ${candidateHead}`],
+  ['lasting mismatch', [previousHead], [candidateHead], 1, 11,
+    `::error::Release Please pull request head ${previousHead} does not match its branch at ${candidateHead}.`],
+  ['missing branch', [candidateHead], [''], 1, 11,
+    `::error::Release Please pull request head ${candidateHead} does not match its branch at no commit.`],
+  ['no open candidate', [''], [candidateHead], 0, 0, ''],
+  ['candidate closes during the wait', [previousHead, ''], [candidateHead], 0, 1, ''],
+  ['two open candidates', [[candidateHead, candidateHead]], [candidateHead], 1, 0, ''],
+];
+for (const [name, heads, refs, status, sleeps, output] of bindCases) {
+  const directory = mkdtempSync(join(tmpdir(), 'profile-b-bind-'));
+  try {
+    const pulls = heads => JSON.stringify([[heads].flat().filter(Boolean).map(sha => ({
+      state: 'open',
+      user: { login: 'github-actions[bot]' },
+      base: { ref: 'main' },
+      head: { ref: candidateBranch, sha, repo: { full_name: candidateRepository } },
+    }))]);
+    const matchingRefs = sha => JSON.stringify([
+      { ref: `refs/heads/${candidateBranch}-other`, object: { sha: 'd'.repeat(40) } },
+      ...(sha === '' ? [] : [{ ref: `refs/heads/${candidateBranch}`, object: { sha } }]),
+    ]);
+    writeFileSync(join(directory, 'pulls'), heads.map(pulls).join('\n') + '\n');
+    writeFileSync(join(directory, 'refs'), refs.map(matchingRefs).join('\n') + '\n');
+    writeFileSync(join(directory, 'sleeps'), '');
+    const result = spawnSync('bash', ['-c', `set -euo pipefail
+next() {
+  head -n 1 "$1"
+  if [[ "$(wc -l < "$1")" -gt 1 ]]; then
+    sed 1d "$1" > "$1.rest"
+    mv "$1.rest" "$1"
+  fi
+}
+gh() {
+  case "$*" in
+    *"/pulls?state=open"*) next "$RAN_TEST_DIRECTORY/pulls" ;;
+    *"/git/matching-refs/heads/"*) next "$RAN_TEST_DIRECTORY/refs" | jq -r "\${@: -1}" ;;
+    *) echo "unexpected gh call: $*" >&2; return 1 ;;
+  esac
+}
+sleep() { echo "$1" >> "$RAN_TEST_DIRECTORY/sleeps"; }
+${bindBlock}
+echo "bound $head_sha"
+`], {
+      encoding: 'utf8',
+      env: {
+        ...process.env,
+        GITHUB_REPOSITORY: candidateRepository,
+        RAN_RELEASE_PR_HEAD: candidateBranch,
+        RAN_TEST_DIRECTORY: directory,
+      },
+      timeout: 10000,
+    });
+    assert.ifError(result.error);
+    assert.equal(result.status, status, name + ': ' + result.stderr);
+    assert.equal(result.stdout.trim(), output, name);
+    assert.equal(readFileSync(join(directory, 'sleeps'), 'utf8'), '5\n'.repeat(sleeps), name + ': waits');
+  } finally {
+    rmSync(directory, { recursive: true, force: true });
+  }
 }
 
 // Execute the actual classification capture at publication resolution.
