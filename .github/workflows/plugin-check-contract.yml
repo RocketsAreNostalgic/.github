@@ -1,0 +1,33 @@
+name: Plugin Check Contract
+
+on:
+  pull_request:
+    branches-ignore: [main]
+    paths:
+      - '.github/workflows/plugin-check.yml'
+      - '.github/workflows/plugin-check-contract.yml'
+      - 'quality-enforcement/test-plugin-check.py'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/plugin-check.yml'
+      - '.github/workflows/plugin-check-contract.yml'
+      - 'quality-enforcement/test-plugin-check.py'
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: Plugin Check contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out exact source
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+
+      - name: Run the shipped Plugin Check steps
+        run: python3 quality-enforcement/test-plugin-check.py
