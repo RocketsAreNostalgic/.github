@@ -70,7 +70,7 @@ For most projects, the license lines at the end of the README are enough. Add a 
 
 ## Names
 
-We use "WP", never "WordPress", inside our own product names. When a name includes another company's product, write "for `<Company product>`". Use one name for a project everywhere so readers don't have to guess whether two names mean the same thing.
+We use "WP", never "WordPress", inside our own product names. When a name includes another company's product, write "for `<Company product>`". A plugin that connects two products names both, as in RAN EmailOctopus for Jetpack Forms, and still starts with RAN. Use one name for a project everywhere so readers don't have to guess whether two names mean the same thing.
 
 ## Review checklist
 
