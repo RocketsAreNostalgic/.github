@@ -30,7 +30,8 @@ permissions:
 jobs:
   quality:
     name: RAN WordPress Plugin Quality
-    runs-on: ubuntu-latest
+    # Owner rule: private repositories use Blacksmith, public ones GitHub's free runners.
+    runs-on: ${{ github.event.repository.private && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
     timeout-minutes: 20
     steps:
       - name: Reject privileged pull_request_target callers

@@ -1,0 +1,279 @@
+name: RAN Plugin Check
+
+on:
+  workflow_call:
+    inputs:
+      artifact-name:
+        description: Artifact from this run that holds the release ZIP.
+        required: true
+        type: string
+      plugin-slug:
+        description: Plugin slug, which is also the ZIP's only top-level folder.
+        required: true
+        type: string
+      level:
+        description: Either directory (WordPress.org plugins) or distribution (all others).
+        required: true
+        type: string
+
+permissions:
+  contents: read
+
+jobs:
+  plugin-check:
+    name: Plugin Check
+    # Owner rule: private repositories use Blacksmith, public ones GitHub's free runners.
+    runs-on: ${{ github.event.repository.private && 'blacksmith-2vcpu-ubuntu-2404' || 'ubuntu-24.04' }}
+    timeout-minutes: 15
+    env:
+      RAN_LEVEL: ${{ inputs.level }}
+      RAN_SLUG: ${{ inputs.plugin-slug }}
+      RAN_WORDPRESS_VERSION: '7.2'
+      RAN_PLUGIN_CHECK_VERSION: '2.2.0'
+      RAN_DB_HOST: 127.0.0.1:3306
+      RAN_DB_PASSWORD: root
+    services:
+      mysql:
+        image: mysql:8.0.46
+        env:
+          MYSQL_DATABASE: plugin_check
+          MYSQL_ROOT_PASSWORD: root
+        ports:
+          - 3306:3306
+        options: >-
+          --health-cmd="mysqladmin ping --host=127.0.0.1 --user=root --password=root"
+          --health-interval=10s
+          --health-timeout=5s
+          --health-retries=10
+    steps:
+      - name: Reject privileged pull_request_target callers
+        if: ${{ github.event_name == 'pull_request_target' }}
+        run: |
+          echo 'RAN Plugin Check does not execute pull-request code from pull_request_target.' >&2
+          exit 1
+
+      - name: Require a supported level and slug
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [[ "$RAN_LEVEL" != directory && "$RAN_LEVEL" != distribution ]]; then
+            echo "The level input must be 'directory' or 'distribution'." >&2
+            exit 1
+          fi
+          if [[ ! "$RAN_SLUG" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+            echo 'The plugin-slug input must be a WordPress.org style slug.' >&2
+            exit 1
+          fi
+
+      - name: Check out the exceptions file at the tested revision
+        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+          ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+          sparse-checkout: .github/plugin-check-exceptions.json
+          sparse-checkout-cone-mode: false
+
+      - name: Verify the tested revision
+        shell: bash
+        env:
+          RAN_EXPECTED_SHA: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test -n "$RAN_EXPECTED_SHA"
+          test "$(git rev-parse HEAD)" = "$RAN_EXPECTED_SHA"
+
+      - name: Set up PHP and WP-CLI
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: '8.3'
+          coverage: none
+          extensions: mysqli, zip
+          tools: wp-cli:2.12.0
+
+      - name: Download the release artifact
+        uses: actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c # v8.0.1
+        with:
+          name: ${{ inputs.artifact-name }}
+          path: ${{ runner.temp }}/release
+
+      - name: Require one release ZIP for this plugin
+        shell: bash
+        run: |
+          set -euo pipefail
+          archives="$(find "$RUNNER_TEMP/release" -type f -name '*.zip')"
+          if [[ -z "$archives" || "$archives" == *$'\n'* ]]; then
+            echo 'The artifact must hold exactly one ZIP.' >&2
+            exit 1
+          fi
+          entries="$(unzip -Z1 "$archives")"
+          if [[ "$(cut -d/ -f1 <<< "$entries" | sort -u)" != "$RAN_SLUG" ]]; then
+            echo "The ZIP must hold one top-level folder named $RAN_SLUG." >&2
+            exit 1
+          fi
+          mv "$archives" "$RUNNER_TEMP/plugin.zip"
+
+      - name: Install pinned WordPress and Plugin Check
+        shell: bash
+        run: |
+          set -euo pipefail
+          wordpress="$RUNNER_TEMP/wordpress"
+          wp core download --path="$wordpress" --version="$RAN_WORDPRESS_VERSION"
+          test "$(wp core version --path="$wordpress")" = "$RAN_WORDPRESS_VERSION"
+          wp config create --path="$wordpress" --dbname=plugin_check --dbuser=root --dbpass="$RAN_DB_PASSWORD" --dbhost="$RAN_DB_HOST"
+          wp core install --path="$wordpress" --url=http://localhost --title='Plugin Check' --admin_user=admin --admin_password=admin --admin_email=admin@example.test --skip-email
+          wp plugin install plugin-check --path="$wordpress" --version="$RAN_PLUGIN_CHECK_VERSION" --activate
+          test "$(wp plugin get plugin-check --field=version --path="$wordpress")" = "$RAN_PLUGIN_CHECK_VERSION"
+
+      - name: Install the plugin and its declared dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          wordpress="$RUNNER_TEMP/wordpress"
+          wp plugin install "$RUNNER_TEMP/plugin.zip" --path="$wordpress"
+          requires="$(wp plugin get "$RAN_SLUG" --field=requires_plugins --path="$wordpress")"
+          for dependency in ${requires//,/ }; do
+            if [[ ! "$dependency" =~ ^[a-z0-9]+(-[a-z0-9]+)*$ ]]; then
+              echo 'Requires Plugins must list WordPress.org slugs.' >&2
+              exit 1
+            fi
+            wp plugin install "$dependency" --path="$wordpress" --activate
+            wp plugin is-active "$dependency" --path="$wordpress"
+          done
+          # Plugin Check skips its runtime checks for an inactive plugin.
+          wp plugin activate "$RAN_SLUG" --path="$wordpress"
+          wp plugin is-active "$RAN_SLUG" --path="$wordpress"
+          wp plugin list --fields=name,status,version --path="$wordpress"
+
+      - name: Run Plugin Check
+        shell: bash
+        run: |
+          set -euo pipefail
+          wordpress="$RUNNER_TEMP/wordpress"
+          # An empty list selects every category.
+          categories=''
+          if [[ "$RAN_LEVEL" == distribution ]]; then
+            categories='general,security,performance,accessibility'
+          fi
+
+          # Plugin Check drops its runtime checks without a word when it isn't set up
+          # early, so record what it is about to run and compare it with the full list.
+          cat > "$RUNNER_TEMP/record-checks.php" <<'PHP'
+          <?php
+          WP_CLI::add_hook(
+            'before_invoke:plugin check',
+            static function () {
+              $runner = WordPress\Plugin_Check\Utilities\Plugin_Request_Utility::get_runner();
+              $checks = $runner ? array_keys( $runner->get_checks_to_run() ) : array();
+              file_put_contents( getenv( 'RAN_CHECKS_FILE' ), implode( "\n", $checks ) . "\n" );
+            }
+          );
+          PHP
+          export RAN_CHECKS_FILE="$RUNNER_TEMP/checks-run.txt"
+
+          # Plugin Check only recognizes its early setup when "plugin check" comes first.
+          status=0
+          wp plugin check "$RAN_SLUG" \
+            --path="$wordpress" \
+            --require="$wordpress/wp-content/plugins/plugin-check/cli.php" \
+            --require="$RUNNER_TEMP/record-checks.php" \
+            --categories="$categories" \
+            --format=strict-json \
+            --fields=file,line,column,type,code,message,docs \
+            > "$RUNNER_TEMP/plugin-check.txt" || status=$?
+          if [[ "$status" != 0 ]]; then
+            echo "Plugin Check stopped with exit status $status." >&2
+            exit 1
+          fi
+
+          wp plugin list-checks --categories="$categories" --fields=slug --format=csv --path="$wordpress" \
+            | tail -n +2 | sort > "$RUNNER_TEMP/checks-expected.txt"
+          test -s "$RUNNER_TEMP/checks-expected.txt"
+          if ! diff "$RUNNER_TEMP/checks-expected.txt" <(sort "$RUNNER_TEMP/checks-run.txt"); then
+            echo 'Plugin Check did not run every check for this level.' >&2
+            exit 1
+          fi
+
+      - name: Evaluate the findings against the caller's exceptions
+        shell: python3 -I {0}
+        run: |
+          import collections
+          import json
+          import os
+          from pathlib import Path
+          import sys
+
+          CLEAN = 'Success: Checks complete. No errors found.'
+
+
+          def stop(message):
+              """Fail the job with one bounded message."""
+              sys.exit(f'Plugin Check failed: {message}')
+
+
+          def is_text(value):
+              """Accept only a string with visible characters."""
+              return isinstance(value, str) and bool(value.strip())
+
+
+          report = Path(os.environ['RUNNER_TEMP'], 'plugin-check.txt').read_text(errors='replace').strip()
+          if report == CLEAN:
+              findings = []
+          else:
+              try:
+                  findings = json.loads(report)
+              except ValueError:
+                  stop(f'its output is not a result: {report[:500]!r}')
+              if not isinstance(findings, list) or not findings or not all(
+                  isinstance(item, dict)
+                  and item.get('type') in ('ERROR', 'WARNING')
+                  and is_text(item.get('code'))
+                  and is_text(item.get('file'))
+                  for item in findings
+              ):
+                  stop('its output is not a list of findings.')
+
+          source = Path('.github/plugin-check-exceptions.json')
+          accepted = {}
+          if source.exists():
+              try:
+                  entries = json.loads(source.read_text())
+              except ValueError as error:
+                  stop(f'{source} is not valid JSON: {error}')
+              if not isinstance(entries, list):
+                  stop(f'{source} must hold a list.')
+              for number, entry in enumerate(entries, 1):
+                  if (
+                      not isinstance(entry, dict)
+                      or not {'code', 'file', 'reason'} <= set(entry) <= {'code', 'file', 'reason', 'count'}
+                      or not all(is_text(entry[key]) for key in ('code', 'file', 'reason'))
+                      or type(entry.get('count', 1)) is not int
+                      or entry.get('count', 1) < 1
+                  ):
+                      stop(f'exception {number} needs a code, file and reason, and may set a count of 1 or more.')
+                  key = (entry['code'], entry['file'])
+                  if key in accepted:
+                      stop(f'exception {number} repeats an earlier code and file.')
+                  accepted[key] = entry.get('count', 1)
+
+          found = collections.Counter((item['code'], item['file']) for item in findings)
+          blocking = ('ERROR', 'WARNING') if os.environ['RAN_LEVEL'] == 'directory' else ('ERROR',)
+          failures = 0
+          for item in findings:
+              key = (item['code'], item['file'])
+              if key in accepted:
+                  outcome = 'accepted'
+              elif item['type'] in blocking:
+                  outcome = 'FAILS'
+                  failures += 1
+              else:
+                  outcome = 'reported'
+              # JSON keeps plugin text on one line, so it can't start a workflow command.
+              print(outcome, json.dumps(item))
+
+          wrong = [key for key, count in accepted.items() if found[key] != count]
+          for code, file in wrong:
+              print('exception mismatch', json.dumps({
+                  'code': code, 'file': file, 'accepted': accepted[code, file], 'found': found[code, file],
+              }))
+          print(f'{len(findings)} finding(s), {failures} not accepted, {len(wrong)} exception(s) that do not match.')
+          sys.exit(1 if failures or wrong else 0)
