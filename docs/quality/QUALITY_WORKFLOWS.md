@@ -169,7 +169,8 @@ findings never reach this workflow, so review them with the code.
 - Plugin Check skips `vendor` and `node_modules` folders, and it can't report
   its own code scanner failing quietly.
 - Private repositories run on `blacksmith-2vcpu-ubuntu-2404` and public ones on
-  `ubuntu-24.04`. The workflow decides this from the repository's visibility.
+  `ubuntu-24.04`. The workflow decides this from the repository's visibility,
+  as `quality-wordpress-plugin.yml` does.
   [#196](https://github.com/RocketsAreNostalgic/.github/issues/196) covers the
   other providers.
 
