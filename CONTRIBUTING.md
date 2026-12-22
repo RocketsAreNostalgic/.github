@@ -19,8 +19,8 @@ Open an issue in the project it's about instead:
 - **For a question,** [Support](https://github.com/RocketsAreNostalgic/.github/blob/main/SUPPORT.md) says what to include.
 - **For a security problem,** don't put any details in an issue. Open the
   project's **Security** tab and follow the policy there. If it has no private
-  reporting button, use the "Security reporting help" issue form only to ask for
-  a private contact.
+  reporting button, email
+  [security@rocketsarenostalgic.com](mailto:security@rocketsarenostalgic.com).
 
 Issues are public. Leave out passwords, keys, customer data, and the names of
 private sites and repositories.
