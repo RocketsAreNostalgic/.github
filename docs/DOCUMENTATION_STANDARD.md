@@ -45,7 +45,7 @@ Keep README sections in this order:
 5. How to use it.
 6. Limits worth knowing first.
 7. Where next: more docs, support, contributing, and security.
-8. License, in one line. If the README names another company, add one line saying the project is independent of it.
+8. License, in one line, saying that it doesn't cover our names and logos. If the README names another company, add one line saying the project is independent of it.
 
 ## Every repository
 
@@ -55,6 +55,10 @@ Every repository needs:
 - Our shared support, contributing, security, and conduct pages. GitHub shows them automatically when a repository has none of its own. Add a local copy only when a project needs something different, because it hides the shared file. Link to shared pages from a README with their full address, because they aren't files in that repository.
 - One short page on running the checks, and one on making a release.
 - No planning documents or history files. Git and issues keep the history. Release Please writes `CHANGELOG.md`, so leave it alone.
+
+## Notices and credits
+
+For most projects, the license lines at the end of the README are enough. Add a `NOTICE.md` only when the project is based on someone else's code, or ships third-party code or assets whose terms call for more than a short credit. Include it in the release ZIP. If one line covers the credit, such as for a logo, put it in the README, and in `readme.txt` if the project has one. Use `™` for our names, never `®`, and only in these notices.
 
 ## Extra, by kind of project
 
@@ -75,7 +79,8 @@ We use "WP", never "WordPress", inside our own product names. When a name includ
 - [ ] Inner workings appear only where needed to prevent a mistake or loss.
 - [ ] Technical pages end with `## Where next` (two to five `- [Page title](link): what it covers.` links) and nothing after.
 - [ ] README focuses on orientation, moves long reference to `docs/`, and follows the eight-section order.
-- [ ] License is one line, plus an independence line when another company is named.
+- [ ] License is one line that says it doesn't cover our names and logos, plus an independence line when another company is named.
+- [ ] Third-party code and assets are credited, with a `NOTICE.md` only when the README isn't enough.
 - [ ] Repository has a GitHub description, license file, checks page, release page, no planning or history files, and an untouched `CHANGELOG.md`.
 - [ ] Shared community pages are inherited unless a local copy is needed, and README links to them use full addresses.
 - [ ] Extra requirements for the project kind are met.
