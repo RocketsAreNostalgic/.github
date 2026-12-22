@@ -148,36 +148,46 @@ jobs:
           set -euo pipefail
           git check-ref-format --branch "$RAN_RELEASE_PR_HEAD" >/dev/null
 
-          open_prs="$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/pulls?state=open&base=main&per_page=100")"
-          candidates="$(jq -cer \
-            --arg bot 'github-actions[bot]' \
-            --arg head "$RAN_RELEASE_PR_HEAD" \
-            --arg repository "$GITHUB_REPOSITORY" \
-            'add | [.[] | select(
-              .state == "open"
-              and .user.login == $bot
-              and .base.ref == "main"
-              and .head.ref == $head
-              and .head.repo.full_name == $repository
-            )]' <<< "$open_prs")"
-          count="$(jq -er 'length' <<< "$candidates")"
-          if [[ "$count" == 0 ]]; then
-            exit 0
-          fi
-          test "$count" == 1
-
-          head_sha="$(jq -er '.[0].head.sha' <<< "$candidates")"
-          [[ "$head_sha" =~ ^[0-9a-f]{40}$ ]]
-
           read_candidate_ref() {
             gh api --method GET "repos/${GITHUB_REPOSITORY}/git/matching-refs/heads/" --jq \
               '.[] | select(.ref == ("refs/heads/" + env.RAN_RELEASE_PR_HEAD)) | .object.sha' |
               sort -u
           }
 
-          ref_sha="$(read_candidate_ref)"
-          test "$(printf '%s\n' "$ref_sha" | sed '/^$/d' | wc -l)" -eq 1
-          test "$ref_sha" = "$head_sha"
+          # Just after Release Please pushes, the pull request can still report its
+          # previous head. Re-read both sides for about a minute; never accept a mismatch.
+          bind_attempts=12
+          for ((bind_attempt = 1; ; bind_attempt++)); do
+            open_prs="$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/pulls?state=open&base=main&per_page=100")"
+            candidates="$(jq -cer \
+              --arg bot 'github-actions[bot]' \
+              --arg head "$RAN_RELEASE_PR_HEAD" \
+              --arg repository "$GITHUB_REPOSITORY" \
+              'add | [.[] | select(
+                .state == "open"
+                and .user.login == $bot
+                and .base.ref == "main"
+                and .head.ref == $head
+                and .head.repo.full_name == $repository
+              )]' <<< "$open_prs")"
+            count="$(jq -er 'length' <<< "$candidates")"
+            if [[ "$count" == 0 ]]; then
+              exit 0
+            fi
+            test "$count" == 1
+
+            head_sha="$(jq -er '.[0].head.sha' <<< "$candidates")"
+            [[ "$head_sha" =~ ^[0-9a-f]{40}$ ]]
+            ref_sha="$(read_candidate_ref)"
+            if [[ "$ref_sha" == "$head_sha" ]]; then
+              break
+            fi
+            if (( bind_attempt >= bind_attempts )); then
+              echo "::error::Release Please pull request head ${head_sha} does not match its branch at ${ref_sha:-no commit}."
+              exit 1
+            fi
+            sleep 5
+          done
 
           workflows="$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/actions/workflows?per_page=100")"
           workflow_ids="$(jq -cer --arg path "$RAN_QUALITY_WORKFLOW_PATH" '[.[].workflows[] | select(.path == $path) | .id] | unique' <<< "$workflows")"
