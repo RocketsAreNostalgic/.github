@@ -22,7 +22,7 @@ conduct or mandatory engineering gates.
 Public supported RAN and legacy TNY WordPress plugins must inherit or supply:
 
 - `CODE_OF_CONDUCT.md`, `CONTRIBUTING.md`, `SUPPORT.md`, `SECURITY.md`;
-- bug, feature, support and detail-free security-help issue forms;
+- bug, feature and support issue forms;
 - issue chooser configuration and a pull-request template.
 
 Private, fixture, archived or intentionally unsupported repositories may reduce
@@ -52,8 +52,10 @@ after 60 days without activity in this repository, so confirm it ran recently.
 Follow the linked support, security and conduct policies. Advertised support and
 security routes must exist and be reachable. Local `SECURITY.md` must name the
 most concrete available private route and supported security-fix releases.
-When private reporting is unavailable, public security help requests may only
-ask for a confidential route without vulnerability details.
+Turn on GitHub's private vulnerability reporting in every public repository
+before it goes public. If it is unavailable, the fallback is
+[security@rocketsarenostalgic.com](mailto:security@rocketsarenostalgic.com),
+never a public issue.
 
 ## Issue templates
 
