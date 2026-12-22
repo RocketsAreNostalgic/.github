@@ -46,14 +46,14 @@ const required = [
   'if has("skip-github-release") then .["skip-github-release"] else $root["skip-github-release"] end',
   'skip-github-release',
   'ran-profile-b-promotion',
-  'actions/download-artifact@3e5f45b2cfb9172054b4087a40e8e0b5a5461e7c',
+  'actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333',
   'sha256sum',
   '.target_commitish == $sha',
   '.immutable',
   'https://uploads.github.com/repos/${GITHUB_REPOSITORY}/releases/${RAN_RELEASE_ID}/assets?name=${name}',
   'prerelease_before',
   'gh api --method PATCH',
-  'googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7',
+  'googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc',
 ];
 for (const token of required) assert.ok(workflow.includes(token), `missing contract token: ${token}`);
 
