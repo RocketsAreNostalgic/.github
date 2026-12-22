@@ -48,6 +48,7 @@ not a universal template or permission to copy their product-specific checks.
 | .release-please-manifest.json | Deliberate baseline coherent with actual history/version policy |
 | Read-only canonical CI/Quality workflow | PR and main-push qualification plus input-free workflow_dispatch on the exact requested revision |
 | .github/workflows/release-please.yml | Thin caller from the selected profile, pinned to an approved full organisation commit |
+| .github/dependabot.yml | The [standard file](https://github.com/RocketsAreNostalgic/.github/blob/main/docs/quality/PACKAGE_UPDATES.md), then alerts and security updates turned on |
 | Local release guide and AGENTS.md | Exact checks, merge method, first-release steps, shared skill link and retrieval route |
 | Profile B build/verifier and packaging inputs | Actual complete payload, safe archive, coherent version/metadata, tested artifact and promotion manifest |
 

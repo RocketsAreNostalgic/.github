@@ -10,6 +10,7 @@ remain authoritative; the organisation baseline does not lower stronger gates.
 | Task | Reference |
 | --- | --- |
 | Change CI or branch protection | [Workflow contract](docs/quality/QUALITY_WORKFLOWS.md), [rulesets](docs/quality/REPOSITORY_RULESETS.md); [enforcement design](quality-enforcement/README.md) when changing that boundary. |
+| Set up or review package updates | [Package updates](docs/quality/PACKAGE_UPDATES.md). |
 | Prepare or operate a release | [Shared Release Please skill](.agents/skills/release-please/SKILL.md), local release guide and [release trust](docs/release/RELEASE_TRUST.md), then the applicable [Profile A](docs/release/RELEASE_PROFILE_A.md) or [Profile B](docs/release/RELEASE_PROFILE_B.md). |
 | Implement bootstrap templates | [Approved contract and examples](docs/release/BOOTSTRAP_STARTER_CONTRACT.md). |
 | Write or review a README or docs page | [Documentation standard](docs/DOCUMENTATION_STANDARD.md). |

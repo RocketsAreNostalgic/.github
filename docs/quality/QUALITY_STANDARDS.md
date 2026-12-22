@@ -220,8 +220,9 @@ and coupled contracts; update manifests and locks together. Run the required
 local, CI, host and archive checks against the exact consumer revisions. Record
 identities before and after the change, affected rules, exceptions and evidence
 in existing PRs. Package CI does not certify consumers. Review needed releases
-and advisories promptly; no uniform versions, automatic estate bumps or fixed
-upgrade cadence is implied.
+and advisories promptly. Dependabot opens monthly grouped updates and security
+fixes as described in [Package updates](PACKAGE_UPDATES.md). Nothing merges by
+itself, and repositories don't have to use the same versions.
 
 Preserve adopted blocking `composer audit --locked --no-interaction`. If the advisory lookup
 fails, retry with the same locked dependencies; a failed lookup cannot establish
