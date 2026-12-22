@@ -57,7 +57,7 @@ jobs:
           printf 'sha=%s\n' "$RAN_ADMITTED_SHA" >> "$GITHUB_OUTPUT"
 
       - name: Check out exact admitted revision
-        uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
           persist-credentials: false
           ref: ${{ github.event.workflow_run.head_sha }}
@@ -91,7 +91,7 @@ jobs:
           test "$(gh api "repos/${GITHUB_REPOSITORY}/git/ref/heads/main" --jq '.object.sha')" = "$RAN_ADMITTED_SHA"
 
       - name: Run Release Please against main
-        uses: googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7 # v5.0.0
+        uses: googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc # v5.0.4
         with:
           token: ${{ secrets.GITHUB_TOKEN }}
           config-file: ${{ inputs.release-config }}

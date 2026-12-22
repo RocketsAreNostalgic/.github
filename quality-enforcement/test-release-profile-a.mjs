@@ -24,7 +24,7 @@ const required = [
   "github-actions[bot]",
   'head_sha=',
   'dispatches',
-  'googleapis/release-please-action@45996ed1f6d02564a971a2fa1b5860e934307cf7',
+  'googleapis/release-please-action@27f1e904f8f8f51ba798e71484ab92895a74d0dc',
 ];
 for (const token of required) assert.ok(workflow.includes(token), `missing contract token: ${token}`);
 
