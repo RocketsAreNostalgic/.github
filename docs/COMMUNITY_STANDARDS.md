@@ -52,8 +52,11 @@ after 60 days without activity in this repository, so confirm it ran recently.
 Follow the linked support, security and conduct policies. Advertised support and
 security routes must exist and be reachable. Local `SECURITY.md` must name the
 most concrete available private route and supported security-fix releases.
-Turn on GitHub's private vulnerability reporting in every public repository
-before it goes public. If it is unavailable, the fallback is
+Every public repository has GitHub's private vulnerability reporting turned on.
+The organization's default security configuration, "Private reporting only",
+turns it on for repositories created public. It does not cover a repository
+made public later, so turn it on in that repository's settings first. If it is
+unavailable, the fallback is
 [security@rocketsarenostalgic.com](mailto:security@rocketsarenostalgic.com),
 never a public issue.
 
