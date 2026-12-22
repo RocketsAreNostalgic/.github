@@ -32,8 +32,7 @@ const required = [
   'Ensure exact Release Please candidate has Quality',
   'dispatches',
   'coverage_state()',
-  'for attempt in {1..300}',
-  'sleep 5',
+  'for attempt in {1..300}; do\n            sleep 5\n',
   '.conclusion != "action_required"',
   '($usable | length) > 0',
   'head_sha=${head_sha}',
@@ -167,16 +166,18 @@ const bindCases = [
   ['missing branch', [candidateHead], [''], 1, 11,
     `::error::Release Please pull request head ${candidateHead} does not match its branch at no commit.`],
   ['no open candidate', [''], [candidateHead], 0, 0, ''],
+  ['candidate closes during the wait', [previousHead, ''], [candidateHead], 0, 1, ''],
+  ['two open candidates', [[candidateHead, candidateHead]], [candidateHead], 1, 0, ''],
 ];
 for (const [name, heads, refs, status, sleeps, output] of bindCases) {
   const directory = mkdtempSync(join(tmpdir(), 'profile-b-bind-'));
   try {
-    const pulls = head => JSON.stringify([head === '' ? [] : [{
+    const pulls = heads => JSON.stringify([[heads].flat().filter(Boolean).map(sha => ({
       state: 'open',
       user: { login: 'github-actions[bot]' },
       base: { ref: 'main' },
-      head: { ref: candidateBranch, sha: head, repo: { full_name: candidateRepository } },
-    }]]);
+      head: { ref: candidateBranch, sha, repo: { full_name: candidateRepository } },
+    }))]);
     const matchingRefs = sha => JSON.stringify([
       { ref: `refs/heads/${candidateBranch}-other`, object: { sha: 'd'.repeat(40) } },
       ...(sha === '' ? [] : [{ ref: `refs/heads/${candidateBranch}`, object: { sha } }]),
