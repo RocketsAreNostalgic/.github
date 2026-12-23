@@ -95,7 +95,7 @@ jobs:
 
       - name: Install locked Composer dependencies
         working-directory: ${{ inputs.working-directory }}
-        run: composer install --no-interaction --prefer-dist --no-progress
+        run: composer install --no-interaction --no-progress
 
       - name: Run repository quality contract
         working-directory: ${{ inputs.working-directory }}
@@ -175,7 +175,7 @@ jobs:
 
       - name: Install locked Composer dependencies
         working-directory: ${{ inputs.working-directory }}
-        run: composer install --no-interaction --prefer-dist --no-progress
+        run: composer install --no-interaction --no-progress
 
       - name: Run repository quality contract
         working-directory: ${{ inputs.working-directory }}
