@@ -21,7 +21,7 @@ Booster runs on single-site WordPress, and is currently in beta. Try it on a sta
 Booster isn't the only one. Don't miss these RAN plugins:
 
 - [RAN Enhanced Cover](https://github.com/RocketsAreNostalgic/ran-enhanced-cover) — background video, poster fallbacks and visitor-controlled motion in a standalone block.
-- [RAN Ecwid Shop Teaser](https://github.com/RocketsAreNostalgic/ran-ecwid-shop-teaser) — a dynamic Ecwid product-grid block with editor previews and caching.
+- [RAN Shop Teaser for Ecwid](https://github.com/RocketsAreNostalgic/ran-shop-teaser-for-ecwid) — a dynamic Ecwid product-grid block with editor previews and caching.
 - [RAN EmailOctopus for Jetpack Forms](https://github.com/RocketsAreNostalgic/ran-emailoctopus-jetpack-forms) — sends opted-in Jetpack Form submissions to EmailOctopus.
 - [RAN Turnstile for Jetpack Forms](https://github.com/RocketsAreNostalgic/ran-turnstile-for-jetpack-forms) — adds Cloudflare Turnstile verification without taking over Jetpack's form handling.
 
