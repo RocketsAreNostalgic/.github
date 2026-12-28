@@ -277,3 +277,24 @@ jobs:
               }))
           print(f'{len(findings)} finding(s), {failures} not accepted, {len(wrong)} exception(s) that do not match.')
           sys.exit(1 if failures or wrong else 0)
+
+      - name: Require the release's own changelog entry
+        shell: bash
+        run: |
+          set -euo pipefail
+          # Only the release pull request can still be fixed. Other branches describe the next version.
+          if [[ "$RAN_LEVEL" != directory || "${GITHUB_HEAD_REF:-$GITHUB_REF_NAME}" != release-please--* ]]; then
+            echo 'Not a WordPress.org release pull request, so the changelog was not checked.'
+            exit 0
+          fi
+          version="$(wp plugin get "$RAN_SLUG" --field=version --path="$RUNNER_TEMP/wordpress")"
+          newest="$(unzip -p "$RUNNER_TEMP/plugin.zip" "$RAN_SLUG/readme.txt" | tr -d '\r' | awk '
+            /^==[^=]/ { changelog = tolower($0) ~ /^==[ \t]*changelog[ \t]*==/ }
+            changelog && /^=[^=]/ && !found++ { sub(/^=[ \t]*/, ""); sub(/[ \t=].*/, ""); print }
+          ')"
+          if [[ "$newest" != "$version" ]]; then
+            echo "This release is $version, but the newest changelog entry in readme.txt is ${newest:-missing}." >&2
+            echo "To fix it, correct readme.txt on main so its changelog starts with \"= $version =\". Then let this release pull request update." >&2
+            exit 1
+          fi
+          echo "The newest changelog entry in readme.txt is $version."

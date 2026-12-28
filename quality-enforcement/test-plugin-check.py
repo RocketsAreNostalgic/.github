@@ -178,4 +178,39 @@ for case, expected, message, env in (
 ):
     check('Run Plugin Check', expected, message, fake_wp, case, **env)
 
+
+
+def changelog(case, expected, message, readme, branch='release-please--branches--main', **env):
+    """Run the changelog step for version 1.2.0 with the given readme."""
+    def prepare(_work, runner_temp):
+        tools = runner_temp.parent / 'tools'
+        tools.mkdir()
+        (tools / 'wp').write_text(f'#!/bin/sh\n[ "$1 $2 $3 $4" = "plugin get {SLUG} --field=version" ] && echo 1.2.0\n')
+        (tools / 'wp').chmod(0o755)
+        with zipfile.ZipFile(runner_temp / 'plugin.zip', 'w') as archive:
+            archive.writestr(f'{SLUG}/readme.txt', readme)
+    check('Require the release\'s own changelog entry', expected, message, prepare, case, **{
+        'GITHUB_REF_NAME': branch, **env})
+
+
+def readme(*entries, title='== Changelog =='):
+    """Build a readme whose changelog comes after another section with the same kind of heading."""
+    return '\n'.join(['=== Example ===', '== FAQ ==', '= 9.9.9 =', '', title, *entries, '== Upgrade Notice ==', '= 1.2.0 =', ''])
+
+
+RIGHT, WRONG = readme('= 1.2.0 =', '* New.', '= 1.1.0 ='), readme('= 1.3.0 =', '* New.', '= 1.2.0 =')
+changelog('right version', True, 'is 1.2.0', RIGHT)
+for heading in ('=1.2.0=', '=  1.2.0  =', '=\t1.2.0 =\t', '= 1.2.0 - 2026-01-02 =', '= 1.2.0 =\r'):
+    changelog(f'spacing {heading!r}', True, 'is 1.2.0', readme(heading, '* New.'))
+changelog('section spacing', True, 'is 1.2.0', readme('= 1.2.0 =', title='==  changelog=='))
+changelog('newer entry', False, 'This release is 1.2.0, but the newest changelog entry in readme.txt is 1.3.0.', WRONG)
+changelog('older entry', False, 'correct readme.txt on main', readme('= 1.1.0 ='))
+changelog('longer version', False, 'is 1.2.0.1.', readme('= 1.2.0.1 ='))
+changelog('no entries', False, 'is missing', readme())
+changelog('no changelog', False, 'is missing', readme('= 1.2.0 =', title='== Notes =='))
+changelog('pull request from the release branch', False, 'is 1.3.0', WRONG, '7/merge', GITHUB_HEAD_REF='release-please--branches--main')
+changelog('ordinary pull request', True, 'was not checked', WRONG, '7/merge', GITHUB_HEAD_REF='fix/release-please--example')
+changelog('after the merge', True, 'was not checked', WRONG, 'main')
+changelog('distribution', True, 'was not checked', WRONG, RAN_LEVEL='distribution')
+
 print(f'PASS plugin-check.yml: {passed} cases run against its shipped steps')

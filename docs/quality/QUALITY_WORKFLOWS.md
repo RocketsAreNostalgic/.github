@@ -125,6 +125,20 @@ needs one top-level folder with the same name as `plugin-slug`.
 | `directory` | Plugins on WordPress.org, or being submitted | All | Errors and warnings |
 | `distribution` | Plugins shipped elsewhere | `general`, `security`, `performance`, `accessibility` | Errors; warnings are only listed |
 
+### Changelog on a release
+
+WordPress.org needs a `readme.txt` that describes the version it comes with. On
+Release Please's pull request, a `directory` plugin also fails if the first
+entry in its `readme.txt` changelog isn't the version being released.
+
+To fix it, correct `readme.txt` on `main`, then let the release pull request
+update. Set `"always-update": true` in `release-please-config.json`, or Release
+Please may leave the pull request as it was.
+
+The workflow leaves the changelog alone on every other branch, where it can
+describe the next version. It doesn't check it after the merge either, because a
+failure then could leave a version merged but not released.
+
 ### Accept a finding
 
 Fix a finding if you can. If it's wrong or can't be avoided, accept it in
