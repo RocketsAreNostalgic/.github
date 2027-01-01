@@ -123,3 +123,37 @@ jobs:
       - name: Run Node quality contract
         working-directory: ${{ inputs.working-directory }}
         run: pnpm check
+
+      - name: Advise on standards drift
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        shell: bash
+        working-directory: ${{ inputs.working-directory }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          advise() {
+            local pkg="$1" locked="$2" repo="$3" same_major="$4" auth=() releases latest
+            [[ "$locked" =~ ^v?[0-9]+\.[0-9]+\.[0-9]+$ ]] || return 0
+            [[ -n "${GH_TOKEN:-}" ]] && auth=(-H "Authorization: Bearer ${GH_TOKEN}")
+            releases="$(curl -fsSL --connect-timeout 5 --max-time 10 -H 'Accept: application/vnd.github+json' "${auth[@]}" \
+              "https://api.github.com/repos/${repo}/releases?per_page=20" 2>/dev/null)" || return 0
+            latest="$(printf '%s' "$releases" | jq -r --arg locked "$locked" --argjson same "$same_major" '
+              def sv: ltrimstr("v") | capture("^(?<a>[0-9]+)\\.(?<b>[0-9]+)\\.(?<c>[0-9]+)$") | [.a, .b, .c | tonumber];
+              ($locked | sv) as $cur |
+              [.[] | select(.draft == false and .prerelease == false) | .tag_name | try sv catch empty
+                | select(($same | not) or ($cur[0] == 0) or (.[0] == $cur[0]))]
+              | sort | last // empty | select(. > $cur) | map(tostring) | join(".")
+            ' 2>/dev/null)" || return 0
+            [[ -n "$latest" ]] && echo "::warning title=Standards drift advisory::${pkg} is locked at ${locked#v}; latest release is ${latest}."
+            return 0
+          }
+          if [[ -f composer.lock ]]; then
+            IFS=$'\t' read -r cs_pkg cs_ver < <(jq -r '((.packages // []) + (.["packages-dev"] // [])) | map(select(.name == "ran/coding-standards" or .name == "rocketsarenostalgic/coding-standards")) | .[0] | if . then "\(.name)\t\(.version)" else empty end' composer.lock 2>/dev/null || true) || true
+            advise "${cs_pkg:-}" "${cs_ver:-}" 'RocketsAreNostalgic/ran-coding-standards' true
+          fi
+          if [[ -f node_modules/@rocketsarenostalgic/quality-config/package.json ]]; then
+            qc_ver="$(jq -r '.version // empty' node_modules/@rocketsarenostalgic/quality-config/package.json 2>/dev/null || true)"
+            advise '@rocketsarenostalgic/quality-config' "${qc_ver:-}" 'RocketsAreNostalgic/ran-quality-config' true
+          fi
