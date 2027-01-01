@@ -1,0 +1,35 @@
+name: Standards Drift Advisory Contract
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/quality-wordpress-plugin.yml'
+      - '.github/workflows/quality-php-library-v2.yml'
+      - '.github/workflows/quality-node.yml'
+      - '.github/workflows/standards-drift-advisory-contract.yml'
+      - 'quality-enforcement/test-standards-drift-advisory.py'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/quality-wordpress-plugin.yml'
+      - '.github/workflows/quality-php-library-v2.yml'
+      - '.github/workflows/quality-node.yml'
+      - '.github/workflows/standards-drift-advisory-contract.yml'
+      - 'quality-enforcement/test-standards-drift-advisory.py'
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: Standards drift advisory contract
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Check out exact source
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+
+      - name: Verify non-blocking standards drift advisory controls
+        run: python3 quality-enforcement/test-standards-drift-advisory.py
